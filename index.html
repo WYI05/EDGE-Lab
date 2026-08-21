@@ -39,6 +39,8 @@
   .card .st{align-self:flex-end; font-size:20px}
   .card.red{color:#c02a31}
   .card.back{background:repeating-linear-gradient(45deg,#7a1d22,#7a1d22 6px,#8d2a30 6px,#8d2a30 12px)}
+  #cCard .card{width:84px; height:118px; font-size:26px}
+  #cCard .card .st{font-size:32px}
   .hand{display:inline-block; padding:10px 12px; border-radius:10px; margin:6px 10px 6px 0; vertical-align:top}
   .hand.on{outline:2px solid #e8c76a}
   .hlabel{font-size:13px; color:#cfe3d6; margin-top:6px}
@@ -76,6 +78,7 @@
   <nav>
     <button data-tab="play" class="on">Play</button>
     <button data-tab="trainer">Trainer</button>
+    <button data-tab="counting">Counting</button>
     <button data-tab="charts">Charts</button>
     <button data-tab="calc">Calculator</button>
     <button data-tab="learn">Learn</button>
@@ -156,6 +159,34 @@
     <h2>Your stats</h2>
     <div class="statgrid" id="tStats"></div>
     <div style="margin-top:10px"><button class="pill sm" id="tReset">Reset stats</button></div>
+  </div>
+</section>
+
+<!-- ============ COUNTING ============ -->
+<section id="counting">
+  <div class="panel">
+    <h2>Card counting drill</h2>
+    <p class="dim sm">Cards flash one at a time. Keep the Hi-Lo running count (2-6 = +1, 7-9 = 0, 10/J/Q/K/A = &minus;1), then enter your final count. Cards come from real shuffled decks, so a full 52-card deck always ends at exactly 0 &mdash; the classic self-checking drill.</p>
+    <div class="row" style="margin-top:10px">
+      <label class="f">Cards <select id="cLen"><option>20</option><option selected>52</option><option>104</option></select></label>
+      <label class="f">Speed <select id="cSpeed"><option value="2000">Slow (2s)</option><option value="1000" selected>Medium (1s)</option><option value="600">Fast (0.6s)</option><option value="400">Expert (0.4s)</option></select></label>
+      <button class="pill hot" id="cStart">Start</button>
+      <button class="pill" id="cStop" style="display:none">Stop</button>
+    </div>
+    <div class="felt" style="min-height:220px; margin-top:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px">
+      <div class="cards" id="cCard" style="min-height:126px"></div>
+      <div class="dim sm" id="cProgress">Press Start to begin.</div>
+      <div class="row" id="cAnswer" style="display:none">
+        <label class="f" style="color:#cfe3d6">Your count <input type="number" id="cGuess" style="width:90px"></label>
+        <button class="pill hot" id="cCheck">Check</button>
+      </div>
+      <div id="cResult" style="font-weight:600; min-height:24px"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Your counting stats</h2>
+    <div class="statgrid" id="cStats"></div>
+    <div style="margin-top:10px"><button class="pill sm" id="cResetStats">Reset stats</button></div>
   </div>
 </section>
 
@@ -245,7 +276,7 @@
       <li><b>True count (TC):</b> RC divided by decks remaining. TC is what matters in a multi-deck game.</li>
       <li><b>Bet ramp:</b> bet minimum at TC ≤ 1, then scale up roughly (TC − 1) units as the count climbs. Each +1 TC is worth about +0.5% to you; the player edge goes positive near TC +1.5 to +2.</li>
     </ul>
-    <p>Practice here: turn on <b>Show count</b> in the Play tab, keep the running count yourself, then check against the display. When you can play accurate basic strategy while holding the count through a full shoe, you are doing the real skill.</p>
+    <p>Practice here: start with the <b>Counting</b> tab drill (a full 52-card deck always ends at 0), then turn on <b>Show count</b> in the Play tab, keep the running count yourself, and check against the display. When you can play accurate basic strategy while holding the count through a full shoe, you are doing the real skill.</p>
   </div>
 
   <div class="panel learn">
@@ -629,6 +660,86 @@ document.addEventListener("keydown",e=>{
 });
 newScenario();
 
+/* ================= COUNTING DRILL ================= */
+const hiLo = v => v>=10 ? -1 : (v<=6 ? 1 : 0);
+let cTimer=null, cSeq=[], cIdx=0, cCount=0;
+let cStats = JSON.parse(localStorage.bj_count || '{"c":0,"t":0,"streak":0,"best":0}');
+
+function cBuildSeq(n){
+  const cards=[];
+  for(let d=0; d<(n>52?2:1); d++) for(const [r,v] of RANKS) for(const s of SUITS) cards.push({r,v,s});
+  for(let i=cards.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [cards[i],cards[j]]=[cards[j],cards[i]]; }
+  return cards.slice(0,n);
+}
+function cControls(running){
+  $("cStart").style.display = running ? "none" : "";
+  $("cStop").style.display = running ? "" : "none";
+  $("cLen").disabled = $("cSpeed").disabled = running;
+}
+function cStartDrill(){
+  cSeq=cBuildSeq(+$("cLen").value); cIdx=0; cCount=0;
+  $("cResult").textContent=""; $("cAnswer").style.display="none"; $("cGuess").value="";
+  cControls(true);
+  cTick();
+  cTimer=setInterval(cTick, +$("cSpeed").value);
+}
+function cTick(){
+  if(cIdx>=cSeq.length){
+    clearInterval(cTimer); cTimer=null;
+    $("cCard").innerHTML="";
+    $("cProgress").textContent="Done — what is the running count?";
+    $("cAnswer").style.display=""; $("cGuess").focus();
+    cControls(false);
+    return;
+  }
+  const c=cSeq[cIdx++];
+  cCount+=hiLo(c.v);
+  const el=$("cCard"); el.innerHTML=""; el.appendChild(cardEl(c));
+  $("cProgress").textContent=`${cIdx} / ${cSeq.length}`;
+}
+function cStopDrill(){
+  clearInterval(cTimer); cTimer=null;
+  $("cCard").innerHTML=""; $("cProgress").textContent="Stopped. Press Start to begin.";
+  $("cAnswer").style.display="none";
+  cControls(false);
+}
+function cCheckAnswer(){
+  const g=parseInt($("cGuess").value,10);
+  if(isNaN(g)) return;
+  $("cAnswer").style.display="none";
+  $("cProgress").textContent="Press Start to begin.";
+  const ok = g===cCount;
+  cStats.t++;
+  if(ok){ cStats.c++; cStats.streak++; cStats.best=Math.max(cStats.best,cStats.streak); }
+  else cStats.streak=0;
+  localStorage.bj_count=JSON.stringify(cStats);
+  const fmt = x => (x>=0?"+":"")+x;
+  const r=$("cResult");
+  r.textContent = ok ? `Correct — the count was ${fmt(cCount)}.`
+                     : `Off by ${Math.abs(g-cCount)} — the count was ${fmt(cCount)}, you said ${fmt(g)}.`;
+  r.style.color = ok ? "#7de0a5" : "#ffb3b6";
+  renderCStats();
+}
+function renderCStats(){
+  const g=$("cStats"); g.innerHTML="";
+  const rows=[
+    ["Drills completed", cStats.t],
+    ["Accuracy", cStats.t ? Math.round(100*cStats.c/cStats.t)+"%" : "–"],
+    ["Streak / best", cStats.streak+" / "+cStats.best],
+  ];
+  for(const [name,v] of rows){
+    const d=document.createElement("div"); d.className="stat";
+    d.innerHTML=`<div class="dim sm">${name}</div><div class="v">${v}</div>`;
+    g.appendChild(d);
+  }
+}
+$("cStart").onclick=cStartDrill;
+$("cStop").onclick=cStopDrill;
+$("cCheck").onclick=cCheckAnswer;
+$("cGuess").addEventListener("keydown", e=>{ if(e.key==="Enter") cCheckAnswer(); });
+$("cResetStats").onclick=()=>{ cStats={c:0,t:0,streak:0,best:0}; localStorage.bj_count=JSON.stringify(cStats); renderCStats(); };
+renderCStats();
+
 /* ================= CHARTS ================= */
 const DEALER_HEAD=["2","3","4","5","6","7","8","9","10","A"];
 function buildChart(rows){ // rows: [label, codes[10]]
@@ -729,6 +840,9 @@ if(location.hash==="#test"){
   if(bj.total!==21) { fail++; out+="FAIL blackjack total\n"; }
   const aa=handTotal([11,11]);
   if(aa.total!==12 || !aa.soft){ fail++; out+="FAIL A,A total\n"; }
+  let deckSum=0; for(const [r,v] of RANKS) deckSum += 4*hiLo(v);
+  if(deckSum!==0){ fail++; out+="FAIL hi-lo full deck sums to 0\n"; }
+  else out+="ok   hi-lo full deck sums to 0\n";
   out+=fail? `\n${fail} FAILURES` : "\nALL PASS";
   document.body.innerHTML="<pre style='padding:20px;font-size:14px' id='testout'></pre>";
   document.getElementById("testout").textContent=out;
