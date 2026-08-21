@@ -69,6 +69,28 @@
   .learn p{margin:8px 0; max-width:75ch}
   .learn ul{margin:6px 0 6px 22px; max-width:75ch}
   .learn li{margin:3px 0}
+
+  /* learn visuals */
+  .mcard{display:inline-flex; align-items:center; justify-content:center; width:36px; height:50px; background:#f4f2ec; color:#111; border-radius:5px; font-weight:700; font-size:13px; box-shadow:0 1px 3px rgba(0,0,0,.4); margin:2px}
+  .mcard.red{color:#c02a31}
+  .tilegrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin-top:12px}
+  .tile{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:14px}
+  .tile h4{font-size:14px; margin-bottom:8px}
+  .act{display:inline-block; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:700; color:#fff; vertical-align:2px}
+  .act.split{background:var(--cP)} .act.stand{background:var(--cS)} .act.hit{background:var(--cH)} .act.dbl{background:var(--cD)} .act.surr{background:var(--cR)} .act.never{background:#555}
+  .tile details{margin-top:8px}
+  .tile summary{cursor:pointer; color:var(--dim); font-size:12.5px; user-select:none}
+  .tile details p{font-size:13px; color:var(--dim); margin:6px 0 0}
+  .bars{display:flex; align-items:flex-end; gap:6px; height:130px; margin:16px 4px 4px; max-width:560px}
+  .bars .b{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%}
+  .bars .fill{width:100%; max-width:40px; border-radius:4px 4px 0 0}
+  .bars .pct{font-size:10.5px; color:var(--dim); margin-bottom:3px}
+  .bars .lbl{font-size:12.5px; margin-top:5px; color:var(--dim)}
+  .step{display:flex; gap:12px; margin:12px 0; max-width:65ch}
+  .step .n{background:var(--red); color:#fff; border-radius:50%; min-width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; font-weight:700; align-self:center}
+  .hilo{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin:12px 0}
+  .hilo .grp{border-radius:12px; padding:12px; text-align:center; border:1px solid var(--line); background:var(--panel2)}
+  .hilo .val{font-size:22px; font-weight:800; margin-bottom:6px}
   footer{text-align:center; color:var(--dim); font-size:12.5px; padding:18px}
 </style>
 </head>
@@ -253,42 +275,81 @@
 <!-- ============ LEARN ============ -->
 <section id="learn">
   <div class="panel learn">
-    <h2>Basic strategy — why it works</h2>
-    <p>Basic strategy is the computed best play for every combination of your hand and the dealer's upcard, derived from the exact probabilities of the game. It is not a hunch system — it maximizes expected value on every decision. Played perfectly under the rules used here, it cuts the house edge to roughly 0.4%, versus 2-4% for typical guessing play.</p>
-    <h3>The logic behind the chart</h3>
-    <ul>
-      <li><b>Dealer bust cards (2-6):</b> the dealer must draw to 17 and busts most often showing 4, 5 or 6. That is why you stand on stiff hands (12-16) against them, and double or split aggressively — you win when the dealer busts.</li>
-      <li><b>Dealer strong cards (7-A):</b> the dealer likely makes 17+. Your stiff hands are losers if you stand, so you hit them even at risk of busting — the least bad option.</li>
-      <li><b>12 vs 2 or 3 is a hit:</b> the dealer busts less with 2-3 than 4-6, and only four ranks (10, J, Q, K) bust your 12. The math flips to standing at dealer 4.</li>
-      <li><b>Always split A,A and 8,8:</b> two elevens beat one 12; two 8s beat one 16 — 16 is the worst hand in the game.</li>
-      <li><b>Never split 10,10 or 5,5:</b> 20 is nearly a made winner; 5,5 is a 10 you want to double, not two weak hands starting from 5.</li>
-      <li><b>Soft doubling:</b> a soft hand cannot bust with one card, so against dealer bust cards you put more money in while the dealer is vulnerable.</li>
-      <li><b>Surrender 16 vs 9/10/A and 15 vs 10:</b> these hands lose more than half the time whatever you do, so giving up half the bet is the cheaper outcome.</li>
-      <li><b>Insurance: never.</b> It is a side bet that the dealer's hole card is a ten, and it pays worse than the true odds. (Card counters take it only at true count +3 or higher.)</li>
-    </ul>
+    <h2>The one picture behind basic strategy</h2>
+    <p class="dim sm">The dealer must keep drawing to 17. How often they bust depends entirely on their upcard — and every play on the chart follows from this:</p>
+    <div class="bars" id="bustBars"></div>
+    <p class="sm" style="margin-top:10px"><b style="color:#7de0a5">Green (2-6): dealer is weak.</b> Stand on your 12-16, double and split more — let them bust.<br><b style="color:#ff8d92">Red (7-A): dealer is strong.</b> They likely make 17+. Hit your stiff hands and play tight.</p>
+    <p class="dim sm">Played perfectly, basic strategy cuts the house edge to ~0.4%. Guessing costs 2-4%.</p>
   </div>
 
   <div class="panel learn">
-    <h2>Card counting — Hi-Lo</h2>
-    <p>Counting tracks the ratio of high cards to low cards left in the shoe. A shoe rich in tens and aces favors you: blackjacks (paid 3:2) come more often, your doubles connect, and the dealer busts stiff hands more.</p>
-    <ul>
-      <li><b>Card values:</b> 2-6 count +1, 7-9 count 0, 10/J/Q/K/A count −1.</li>
-      <li><b>Running count (RC):</b> add the value of every card you see, all players and dealer.</li>
-      <li><b>True count (TC):</b> RC divided by decks remaining. TC is what matters in a multi-deck game.</li>
-      <li><b>Bet ramp:</b> bet minimum at TC ≤ 1, then scale up roughly (TC − 1) units as the count climbs. Each +1 TC is worth about +0.5% to you; the player edge goes positive near TC +1.5 to +2.</li>
-    </ul>
-    <p>Practice here: start with the <b>Counting</b> tab drill (a full 52-card deck always ends at 0), then turn on <b>Show count</b> in the Play tab, keep the running count yourself, and check against the display. When you can play accurate basic strategy while holding the count through a full shoe, you are doing the real skill.</p>
+    <h2>The 8 rules people get wrong</h2>
+    <p class="dim sm">Tap a card for the why.</p>
+    <div class="tilegrid">
+      <div class="tile"><h4>Aces &amp; eights <span class="act split">SPLIT</span></h4>
+        <span class="mcard">A♠</span><span class="mcard red">A♥</span><span class="mcard">8♣</span><span class="mcard red">8♦</span>
+        <details><summary>Why?</summary><p>Two 11s beat one 12. Two 8s beat one 16 — and 16 is the worst hand in the game. Always, against anything.</p></details>
+      </div>
+      <div class="tile"><h4>Tens <span class="act stand">STAND</span></h4>
+        <span class="mcard">10♠</span><span class="mcard red">K♥</span>
+        <details><summary>Why?</summary><p>20 already wins almost every hand. Never break up a made winner chasing two okay hands.</p></details>
+      </div>
+      <div class="tile"><h4>5,5 is a ten <span class="act dbl">DOUBLE</span></h4>
+        <span class="mcard">5♠</span><span class="mcard red">5♦</span>
+        <details><summary>Why?</summary><p>Never split it — you would trade one great starting total (10) for two terrible ones. Double against dealer 2-9.</p></details>
+      </div>
+      <div class="tile"><h4>12 vs 2 or 3 <span class="act hit">HIT</span></h4>
+        <span class="mcard">10♣</span><span class="mcard red">2♥</span>
+        <details><summary>Why?</summary><p>Only four ranks (10, J, Q, K) can bust your 12, and dealer 2-3 busts less often than 4-6. Standing starts at dealer 4.</p></details>
+      </div>
+      <div class="tile"><h4>Stiffs vs weak dealer <span class="act stand">STAND</span></h4>
+        <span class="mcard">10♠</span><span class="mcard red">6♥</span> <span class="dim sm">vs dealer 4-6</span>
+        <details><summary>Why?</summary><p>Your 12-16 only wins if the dealer busts. Against their most bust-prone cards, don't risk busting first — wait them out.</p></details>
+      </div>
+      <div class="tile"><h4>Soft hands can't bust <span class="act dbl">DOUBLE</span></h4>
+        <span class="mcard">A♣</span><span class="mcard red">6♦</span>
+        <details><summary>Why?</summary><p>One card can never bust a soft hand — the ace just becomes 1. So against weak dealers, shovel money in while they're vulnerable.</p></details>
+      </div>
+      <div class="tile"><h4>16 vs 10 <span class="act surr">SURRENDER</span></h4>
+        <span class="mcard">10♠</span><span class="mcard red">6♦</span> <span class="dim sm">vs dealer 9/10/A</span>
+        <details><summary>Why?</summary><p>These spots lose more than half the time no matter what you do. Getting half your bet back is the best deal on the table. Also 15 vs 10.</p></details>
+      </div>
+      <div class="tile"><h4>Insurance <span class="act never">NEVER</span></h4>
+        <span class="mcard red">A♥</span> <span class="dim sm">dealer shows</span>
+        <details><summary>Why?</summary><p>It's a side bet that the hole card is a ten, paid 2:1 when the real odds are worse than 2:1. A guaranteed long-term loser. (Counters only take it at true count +3.)</p></details>
+      </div>
+    </div>
+    <div style="margin-top:14px"><button class="pill hot" onclick="goTab('trainer')">Drill these in the Trainer</button></div>
   </div>
 
   <div class="panel learn">
-    <h2>Bankroll and variance</h2>
-    <p>Blackjack is high variance: even with a 0.4% edge against you, hundred-hand swings of ±15 bets are routine. Practical rules of thumb:</p>
-    <ul>
-      <li>Never sit down with fewer than 40-50 bets for a session; serious counters size bankrolls at 500-1000 max bets to keep risk of ruin low.</li>
-      <li>Expected loss is edge × total money bet. At $25/hand, 80 hands/hour, 0.4% edge, that is about $8/hour — the price of the entertainment.</li>
-      <li>No betting progression (Martingale etc.) changes the edge. Only counting does.</li>
-    </ul>
-    <p class="dim">This site is for education and practice. Real-money play carries real risk; nothing here changes the fact that without counting, the house always has the edge.</p>
+    <h2>Count cards in 3 steps</h2>
+    <p class="dim sm">A shoe rich in tens and aces favors YOU: more 3:2 blackjacks, doubles that connect, a dealer who busts more. Hi-Lo tracks exactly that.</p>
+    <div class="hilo">
+      <div class="grp" style="border-color:var(--cS)"><div class="val" style="color:#7de0a5">+1</div>
+        <span class="mcard">2♠</span><span class="mcard red">3♥</span><span class="mcard">4♣</span><span class="mcard red">5♦</span><span class="mcard">6♠</span>
+        <div class="dim sm" style="margin-top:6px">Low cards leaving the shoe help you</div></div>
+      <div class="grp"><div class="val">0</div>
+        <span class="mcard">7♠</span><span class="mcard red">8♥</span><span class="mcard">9♣</span>
+        <div class="dim sm" style="margin-top:6px">Neutral — skip them</div></div>
+      <div class="grp" style="border-color:var(--cH)"><div class="val" style="color:#ff8d92">−1</div>
+        <span class="mcard">10♠</span><span class="mcard red">J♥</span><span class="mcard">Q♣</span><span class="mcard red">K♦</span><span class="mcard">A♠</span>
+        <div class="dim sm" style="margin-top:6px">High cards leaving hurt you</div></div>
+    </div>
+    <div class="step"><span class="n">1</span><div><b>Count</b> every card you see — yours, other players', the dealer's. That total is the running count.</div></div>
+    <div class="step"><span class="n">2</span><div><b>Divide</b> by decks remaining to get the true count. (+6 running with 3 decks left = true +2.)</div></div>
+    <div class="step"><span class="n">3</span><div><b>Bet</b> bigger when the true count hits +2 — that's roughly where the edge flips to you. Each +1 is worth about +0.5%.</div></div>
+    <div style="margin-top:10px"><button class="pill hot" onclick="goTab('counting')">Try a counting drill</button> <span class="dim sm" style="margin-left:8px">then turn on Show count in Play and hold the count through a real shoe</span></div>
+  </div>
+
+  <div class="panel learn">
+    <h2>Bankroll — three numbers to remember</h2>
+    <div class="statgrid">
+      <div class="stat"><div class="dim sm">Minimum session bankroll</div><div class="v">40-50 bets</div><div class="dim sm">±15-bet swings per 100 hands are normal, even playing perfectly</div></div>
+      <div class="stat"><div class="dim sm">Cost of play at $25 bets</div><div class="v">~$8 / hour</div><div class="dim sm">0.4% edge × 80 hands × $25 — the price of the entertainment</div></div>
+      <div class="stat"><div class="dim sm">What betting systems change</div><div class="v">Nothing</div><div class="dim sm">Martingale and friends never move the edge. Only counting does.</div></div>
+    </div>
+    <p class="dim sm" style="margin-top:12px">This site is for education and practice. Real-money play carries real risk; without counting, the house always has the edge.</p>
   </div>
 </section>
 
@@ -807,6 +868,20 @@ function quickLookup(){
 }
 ["qlC1","qlC2","qlUp"].forEach(id=>$(id).onchange=quickLookup);
 quickLookup();
+
+/* ================= LEARN VISUALS ================= */
+function goTab(t){
+  document.querySelector('nav button[data-tab="'+t+'"]').click();
+  window.scrollTo(0,0);
+}
+{
+  // approximate dealer bust rates by upcard (S17)
+  const BUST=[["2",35],["3",37],["4",40],["5",42],["6",42],["7",26],["8",24],["9",23],["10",23],["A",17]];
+  const el=$("bustBars");
+  el.innerHTML=BUST.map(([lbl,pct],i)=>
+    `<div class="b"><span class="pct">${pct}%</span><div class="fill" style="height:${pct*2.4}px; background:${i<5?"var(--cS)":"var(--cH)"}"></div><span class="lbl">${lbl}</span></div>`
+  ).join("");
+}
 
 /* ================= SELF-TEST (open with #test) ================= */
 if(location.hash==="#test"){
