@@ -118,7 +118,8 @@
     <div class="row">
       <label class="f sm"><input type="checkbox" id="showCount"> Show count</label>
       <span class="sm" id="countInfo" style="display:none"></span>
-      <label class="f sm">Set bankroll <input type="number" id="bankSet" value="1000" min="5" style="width:90px"></label>
+      <label class="f sm">Bankroll <input type="number" id="bankSet" value="1000" min="1" style="width:90px"></label>
+      <label class="f sm">Table min <input type="number" id="minSet" value="5" min="1" style="width:70px"></label>
       <button class="pill sm" id="setBank">Set</button>
     </div>
   </div>
@@ -139,7 +140,7 @@
       <button class="pill" data-chip="5">+5</button>
       <button class="pill" data-chip="25">+25</button>
       <button class="pill" data-chip="100">+100</button>
-      <button class="pill" data-chip="0">Clear</button>
+      <button class="pill" data-chip="0">Min</button>
       <button class="pill hot" id="dealBtn">Deal</button>
     </div>
     <div class="row" id="actionControls" style="display:none">
@@ -453,6 +454,7 @@ document.querySelectorAll("nav button").forEach(b=>{
 const DECKS = 6;
 let shoe=[], running=0;
 let bank = +(localStorage.bj_bank ?? 1000);
+let tableMin = +(localStorage.bj_min ?? 5);
 let bet = 25, hands=[], dealer=[], active=0, phase="bet";
 let playCorrect=0, playTotal=0;
 
@@ -474,7 +476,7 @@ function saveBank(){ localStorage.bj_bank = bank; }
 function vals(hand){ return hand.cards.map(c=>c.v); }
 
 function startRound(){
-  if(bet<5){ msg("Minimum bet is 5."); return; }
+  if(bet<tableMin){ msg("Minimum bet at this table is "+tableMin+"."); return; }
   if(bet>bank){ msg("Bet exceeds bankroll."); return; }
   if(shoe.length < 78) buildShoe();
   bank -= bet; saveBank();
@@ -620,7 +622,7 @@ function render(){
     $("aSplit").disabled = !o.canSplit;
     $("aSurrender").disabled = !o.canSurrender;
   }
-  if(phase==="done" && bank<5){ msg("Bankroll busted — set a new bankroll to keep practicing."); }
+  if(phase==="done" && bank<tableMin){ msg("Bankroll below the table minimum — set a new bankroll to keep practicing."); }
 }
 $("dealBtn").onclick = startRound;
 $("aHit").onclick = doHit;
@@ -631,11 +633,16 @@ $("aSurrender").onclick = doSurrender;
 $("showCount").onchange = render;
 $("setBank").onclick = ()=>{
   if(phase==="play") return;
-  const v=Math.floor(+$("bankSet").value);
-  if(v>=5){ bank=v; bet=Math.min(bet,bank); saveBank(); render(); }
+  const b=Math.floor(+$("bankSet").value), m=Math.floor(+$("minSet").value);
+  if(m>=1){ tableMin=m; localStorage.bj_min=m; }
+  if(b>=1) bank=b;
+  if(bank<tableMin){ msg("Bankroll is below the table minimum of "+tableMin+"."); }
+  bet=Math.min(Math.max(bet,tableMin), bank);
+  saveBank(); render();
 };
+$("bankSet").value=bank; $("minSet").value=tableMin;
 document.querySelectorAll("[data-chip]").forEach(b=>{
-  b.onclick = ()=>{ const v=+b.dataset.chip; bet = v===0 ? 0 : Math.min(bet+v, bank); render(); };
+  b.onclick = ()=>{ const v=+b.dataset.chip; bet = v===0 ? Math.min(tableMin,bank) : Math.min(bet+v, bank); render(); };
 });
 render();
 
