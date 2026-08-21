@@ -96,7 +96,8 @@
     <div class="row">
       <label class="f sm"><input type="checkbox" id="showCount"> Show count</label>
       <span class="sm" id="countInfo" style="display:none"></span>
-      <button class="pill sm" id="resetBank">Reset bankroll</button>
+      <label class="f sm">Set bankroll <input type="number" id="bankSet" value="1000" min="5" style="width:90px"></label>
+      <button class="pill sm" id="setBank">Set</button>
     </div>
   </div>
 
@@ -558,7 +559,7 @@ function render(){
     $("aSplit").disabled = !o.canSplit;
     $("aSurrender").disabled = !o.canSurrender;
   }
-  if(phase==="done" && bank<5){ msg("Bankroll busted — reset to keep practicing."); }
+  if(phase==="done" && bank<5){ msg("Bankroll busted — set a new bankroll to keep practicing."); }
 }
 $("dealBtn").onclick = startRound;
 $("aHit").onclick = doHit;
@@ -567,7 +568,11 @@ $("aDouble").onclick = doDouble;
 $("aSplit").onclick = doSplit;
 $("aSurrender").onclick = doSurrender;
 $("showCount").onchange = render;
-$("resetBank").onclick = ()=>{ if(phase!=="play"){ bank=1000; saveBank(); render(); } };
+$("setBank").onclick = ()=>{
+  if(phase==="play") return;
+  const v=Math.floor(+$("bankSet").value);
+  if(v>=5){ bank=v; bet=Math.min(bet,bank); saveBank(); render(); }
+};
 document.querySelectorAll("[data-chip]").forEach(b=>{
   b.onclick = ()=>{ const v=+b.dataset.chip; bet = v===0 ? 0 : Math.min(bet+v, bank); render(); };
 });
